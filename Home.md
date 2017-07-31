@@ -1171,3 +1171,292 @@ if err != nil {
 	}
 }
 ```
+
+<a id="pfop"></a>
+# 持久化数据处理
+
+<a id="pfop-request"></a>
+## 发送数据处理请求
+对于已经保存到七牛空间的文件，可以通过发送持久化的数据处理指令来进行处理，这些指令支持七牛官方提供的指令，也包括客户自己开发的自定义数据处理的指令。数据处理的结果还可以通过七牛主动通知的方式告知业务服务器。
+
+使用数据处理，首先需要构建一个`OperationManager`对象：
+
+```
+mac := qbox.NewMac(accessKey, secretKey)
+cfg := storage.Config{
+	UseHTTPS: false,
+}
+
+// 指定空间所在的区域，如果不指定将自动探测
+// 如果没有特殊需求，默认不需要指定
+//cfg.Zone=&storage.ZoneHuabei
+operationManager := storage.NewOperationManager(mac, &cfg)
+```
+
+进行视频的处理示例：
+
+```
+bucket := "if-pbl"
+key := "qiniu.mp4"
+mac := qbox.NewMac(accessKey, secretKey)
+
+saveBucket := bucket
+
+// 处理指令集合
+fopAvthumb := fmt.Sprintf("avthumb/mp4/s/480x320/vb/500k|saveas/%s",
+	storage.EncodedEntry(saveBucket, "pfop_test_qiniu.mp4"))
+fopVframe := fmt.Sprintf("vframe/jpg/offset/10|saveas/%s",
+	storage.EncodedEntry(saveBucket, "pfop_test_qiniu.jpg"))
+fopVsample := fmt.Sprintf("vsample/jpg/interval/20/pattern/%s",
+	base64.URLEncoding.EncodeToString([]byte("pfop_test_$(count).jpg")))
+
+fopBatch := []string{fopAvthumb, fopVframe, fopVsample}
+fops := strings.Join(fopBatch, ";")
+
+// 强制重新执行数据处理任务
+force := true
+// 数据处理指令全部完成之后，通知该地址
+notifyURL := "http://api.example.com/pfop/callback"
+// 数据处理的私有队列，必须指定以保障处理速度
+pipeline := "jemy"
+persistentId, err := operationManager.Pfop(bucket, key, fops, pipeline, notifyURL, force)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+
+fmt.Println(persistentId)
+```
+
+<a id="pfop-status"></a>
+## 查询数据处理请求状态
+由于数据处理是异步处理，可以根据发送处理请求时返回的 `persistentId` 去查询任务的处理进度，如果在上传策略里面设置了`persistentNotifyUrl`或者发送处理请求时指定`notifyURL`的情况下，直接业务服务器等待处理结果通知即可，如果需要主动查询，可以采用如下代码中的：
+
+```
+persistentId := "z0.597f28b445a2650c994bb208"
+ret, err := operationManager.Prefop(persistentId)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(ret.String())
+```
+
+<a id="fusion-cdn"></a>
+# CDN相关功能
+- <a href="#fusion-refresh-urls">文件刷新</a>
+- <a href="#fusion-refresh-dirs">目录刷新</a>
+- <a href="#fusion-prefetch">文件预取操作</a>
+- <a href="#fusion-flux">获取域名流量</a>
+- <a href="#fusion-bandwidth">获取域名带宽</a>
+- <a href="#fusion-logs">获取日志下载链接</a>
+- <a href="#fusion-antileech">构建时间戳防盗链访问链接</a>
+
+在使用CDN相关功能之前，需要构建`CdnManager`对象：
+
+```
+mac := qbox.NewMac(accessKey, secretKey)
+cdnManager := cdn.NewCdnManager(mac)
+```
+
+<a id="fusion-refresh-urls"></a>
+## 文件刷新
+
+```
+//刷新链接，单次请求链接不可以超过100个，如果超过，请分批发送请求
+urlsToRefresh := []string{
+	"http://if-pbl.qiniudn.com/qiniu.png",
+	"http://if-pbl.qiniudn.com/github.png",
+}
+
+ret, err := cdnManager.RefreshUrls(urlsToRefresh)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(ret.Code)
+fmt.Println(ret.RequestID)
+```
+
+<a id="fusion-refresh-dirs"></a>
+## 目录刷新
+
+```
+// 刷新目录，刷新目录需要联系七牛技术支持开通权限
+// 单次请求链接不可以超过10个，如果超过，请分批发送请求
+dirsToRefresh := []string{
+	"http://if-pbl.qiniudn.com/images/",
+	"http://if-pbl.qiniudn.com/static/",
+}
+
+ret, err := cdnManager.RefreshDirs(dirsToRefresh)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(ret.Code)
+fmt.Println(ret.RequestID)
+fmt.Println(ret.Error)
+```
+
+<a id="fusion-prefetch"></a>
+## 文件预取
+
+```
+// 预取链接，单次请求链接不可以超过100个，如果超过，请分批发送请求
+urlsToPrefetch := []string{
+	"http://if-pbl.qiniudn.com/qiniu.png",
+	"http://if-pbl.qiniudn.com/github.png",
+}
+
+ret, err := cdnManager.PrefetchUrls(urlsToPrefetch)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(ret.Code)
+fmt.Println(ret.RequestID)
+```
+
+<a id="fusion-flux"></a>
+## 获取域名流量
+
+```
+domains := []string{
+	"if-pbl.qiniudn.com",
+	"qdisk.qiniudn.com",
+}
+startDate := "2017-07-30"
+endDate := "2017-07-31"
+granularity := "day"
+
+data, err := cdnManager.GetFluxData(startDate, endDate, granularity, domains)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("%v\n", data)
+```
+
+
+<a id="fusion-bandwidth"></a>
+## 获取域名带宽
+
+```
+domains := []string{
+	"if-pbl.qiniudn.com",
+	"qdisk.qiniudn.com",
+}
+startDate := "2017-07-30"
+endDate := "2017-07-31"
+granularity := "day"
+
+data, err := cdnManager.GetBandwidthData(startDate, endDate, granularity, domains)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("%v\n", data)
+```
+
+<a id="fusion-logs"></a>
+## 获取日志下载链接
+
+```
+domains := []string{
+	"if-pbl.qiniudn.com",
+	"qdisk.qiniudn.com",
+}
+
+day := "2017-07-30"
+
+ret, err := cdnManager.GetCdnLogList(day, domains)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+
+domainLogs := ret.Data
+for domain, logs := range domainLogs {
+	fmt.Println(domain)
+	for _, item := range logs {
+		fmt.Println(item.Name, item.URL, item.Size, item.ModifiedTime)
+	}
+}
+```
+
+<a id="fusion-antileech"></a>
+## 构建时间戳防盗链访问链接
+
+具体算法可以参考：[时间戳防盗链](/fusion/kb/timestamp-hotlinking-prevention)
+
+```
+urlStr := "http://img.abc.com/test.jpg"
+cryptKey := "abc123"
+deadline := time.Now().Add(time.Second * 3600).Unix()
+accessUrl, err := cdn.CreateTimestampAntileechURL(urlStr, cryptKey, deadline)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(accessUrl)
+```
+
+<a id="api-references"></a>
+# API 参考
+
+- [存储 API 参考](/kodo)
+- [融合CDN API 参考](/fusion)
+- [官方数据处理 API 参考](/dora)
+
+<a id="faq"></a>
+# 常见问题
+
+- Go SDK的 err 保留了请求的错误信息，回复信息和头部信息，遇到问题时，可以都打印出来提交给我们排查问题。
+
+```
+if err != nil {
+	if v, ok := err.(*rpc.ErrorInfo); ok {
+		fmt.Println(v.Code, v.Reqid, v.Err)
+	} else {
+		fmt.Println(err)
+	}
+}
+```
+
+- API 的使用，可以参考我们为大家精心准备的[使用实例](https://github.com/qiniu/api.v7/tree/master/examples)。
+
+<a id="related-resources"></a>
+# 相关资源
+
+如果您有任何关于我们文档或产品的建议和想法，欢迎您通过以下方式与我们互动讨论：
+
+* [技术论坛](http://segmentfault.com/qiniu) - 在这里您可以和其他开发者愉快的讨论如何更好的使用七牛云服务
+* [提交工单](https://support.qiniu.com/tickets/new) - 如果您的问题不适合在论坛讨论或希望及时解决，您也可以提交一个工单，我们的技术支持人员会第一时间回复您
+* [博客](http://blog.qiniu.com) - 这里会持续更新发布市场活动和技术分享文章
+* [微博](http://weibo.com/qiniutek)
+* [常见问题](https://support.qiniu.com/question)
+
+<a id="contribute-code"></a>
+# 贡献代码
+
+1. Fork
+
+2. 创建您的特性分支 git checkout -b my-new-feature
+
+3. 提交您的改动 git commit -am 'Added some feature'
+
+4. 将您的修改记录提交到远程 git 仓库 git push origin my-new-feature
+
+5. 然后到 github 网站的该 git 远程仓库的 my-new-feature 分支下发起 Pull Request
+
+<a id="license"></a>
+# 许可证
+
+Copyright (c) 2014 qiniu.com
+
+基于 MIT 协议发布:
+
+* [www.opensource.org/licenses/MIT](http://www.opensource.org/licenses/MIT)
+
+
