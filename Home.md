@@ -609,6 +609,7 @@ domain := "https://image.example.com"
 key := "这是一个测试文件.jpg"
 publicAccessURL := storage.MakePublicURL(domain, key)
 fmt.Println(publicAccessURL)
+```
 
 <a id="private-get"></a>
 ### 私有空间
