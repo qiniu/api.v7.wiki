@@ -56,7 +56,7 @@ $ go get -u github.com/qiniu/api.v7
  	- <a href="#upload-callback-verify">业务服务器验证七牛回调</a>
 
 <a id="upload-flow"></a>
-### 上传流程
+## 上传流程
 
 七牛文件上传分为客户端上传（主要是指网页端和移动端等面向终端用户的场景）和服务端上传两种场景，具体可以参考文档[七牛业务流程](/kodo/manual/programming-model)。
 
@@ -64,7 +64,7 @@ $ go get -u github.com/qiniu/api.v7
 
 
 <a id="upload-token"></a>
-### 客户端上传凭证
+## 客户端上传凭证
 
 客户端（移动端或者Web端）上传文件的时候，需要从客户自己的业务服务器获取上传凭证，而这些上传凭证是通过服务端的SDK来生成的，然后通过客户自己的业务API分发给客户端使用。根据上传的业务需求不同，七牛云 Go SDK支持丰富的上传凭证生成方式。
 
@@ -82,7 +82,7 @@ mac := qbox.NewMac(accessKey, secretKey)
 
 <a id="simple-uptoken"></a>
 
-#### 简单上传的凭证
+## 简单上传的凭证
 
 最简单的上传凭证只需要`AccessKey`，`SecretKey`和`Bucket`就可以。
 
@@ -110,7 +110,7 @@ upToken := putPolicy.UploadToken(mac)
 ```
 
 <a id="overwrite-uptoken"></a>
-#### 覆盖上传的凭证
+## 覆盖上传的凭证
 
 覆盖上传除了需要`简单上传`所需要的信息之外，还需要想进行覆盖的文件名称，这个文件名称同时可是客户端上传代码中指定的文件名，两者必须一致。
 
@@ -127,7 +127,7 @@ upToken := putPolicy.UploadToken(mac)
 ```
 
 <a id="returnbody-uptoken"></a>
-#### 自定义上传回复的凭证
+## 自定义上传回复的凭证
 
 默认情况下，文件上传到七牛之后，在没有设置`returnBody`或者`回调`相关的参数情况下，七牛返回给上传端的回复格式为`hash`和`key`，例如：
 
@@ -195,7 +195,7 @@ fmt.Println(ret.Bucket, ret.Key, ret.Fsize, ret.Hash, ret.Name)
 ```
 
 <a id="callback-uptoken"></a>
-#### 带回调业务服务器的凭证
+## 带回调业务服务器的凭证
 
 上面生成的`自定义上传回复`的上传凭证适用于上传端（无论是客户端还是服务端）和七牛服务器之间进行直接交互的情况下。在客户端上传的场景之下，有时候客户端需要在文件上传到七牛之后，从业务服务器获取相关的信息，这个时候就要用到七牛的上传回调及相关回调参数的设置。
 
@@ -230,7 +230,7 @@ upToken := putPolicy.UploadToken(mac)
 ```
 
 <a id="pfop-uptoken"></a>
-#### 带数据处理的凭证
+## 带数据处理的凭证
 
 七牛支持在文件上传到七牛之后，立即对其进行多种指令的数据处理，这个只需要在生成的上传凭证中指定相关的处理参数即可。
 
@@ -258,7 +258,7 @@ upToken := putPolicy.UploadToken(mac)
 队列 pipeline 请参阅[创建私有队列](https://portal.qiniu.com/dora/create-mps)；转码操作具体参数请参阅[音视频转码](/dora/api/audio-and-video-transcoding-avthumb)；saveas 请参阅[处理结果另存](/dora/api/processing-results-save-saveas)。
 
 <a id="param-uptoken"></a>
-#### 带自定义参数的凭证
+## 带自定义参数的凭证
 
 七牛支持客户端上传文件的时候定义一些自定义参数，这些参数可以在`returnBody`和`callbackBody`里面和七牛内置支持的魔法变量（即系统变量）通过相同的方式来引用。这些自定义的参数名称必须以`x:`开头。例如客户端上传的时候指定了自定义的参数`x:name`和`x:age`分别是`string`和`int`类型。那么可以通过下面的方式引用：
 
@@ -279,17 +279,17 @@ putPolicy := storage.PutPolicy{
 ```
 
 <a id="general-uptoken"></a>
-#### 综合上传凭证
+## 综合上传凭证
 
 上面的生成上传凭证的方法，都是通过设置[上传策略🔗](/kodo/manual/put-policy)相关的参数来支持的，这些参数可以通过不同的组合方式来满足不同的业务需求，可以灵活地组织你所需要的上传凭证。
 
 <a id="server-upload"></a>
-### 服务端直传
+## 服务端直传
 
 服务端直传是指客户利用七牛服务端SDK从服务端直接上传文件到七牛云，交互的双方一般都在机房里面，所以服务端可以自己生成上传凭证，然后利用SDK中的上传逻辑进行上传，最后从七牛云获取上传的结果，这个过程中由于双方都是业务服务器，所以很少利用到上传回调的功能，而是直接自定义`returnBody`来获取自定义的回复内容。
 
 <a id="upload-config"></a>
-#### 构建配置类
+## 构建配置类
 
 七牛存储支持空间创建在不同的机房，在使用七牛的 Go SDK 中的`FormUploader`和`ResumeUploader`上传文件之前，必须要构建一个上传用的`Config`对象，在该对象中，可以指定空间对应的`zone`以及其他的一些影响上传的参数。
 
@@ -314,7 +314,7 @@ cfg.UseCdnDomains = false
 |北美|`storage.ZoneBeimei`|
 
 <a id="form-upload-file"></a>
-#### 文件上传（表单方式）
+## 文件上传（表单方式）
 
 最简单的就是上传本地文件，直接指定文件的完整路径即可上传。
 
@@ -356,7 +356,7 @@ fmt.Println(ret.Key,ret.Hash)
 ```
 
 <a id="form-upload-bytes"></a>
-#### 字节数组上传（表单方式）
+## 字节数组上传（表单方式）
 可以支持将内存中的字节数组上传到空间中。
 
 ```
@@ -393,7 +393,7 @@ fmt.Println(ret.Key, ret.Hash)
 ```
 
 <a id="form-upload-stream"></a>
-#### 数据流上传（表单方式）
+## 数据流上传（表单方式）
 `io.Reader`对象的上传也是采用`Put`方法或者`PutWithoutKey`方法，使用方式和上述的 `字节数组上传` 方式相同。
 
 对于大的文件，我们一般推荐使用分片上传的方式来上传文件，分片上传通过将一个文件切割为标准的块（固定大小4MB），然后再将每个块切割为数据片，然后通过上传片的方式来进行文件的上传。一个块中的片和另外一个块中的片是可以并发的，但是同一个块中的片是顺序上传的。片大小必须可以整除块大小4MB，服务端SDK中默认片大小为4MB，以提高上传效率。分片上传不等于断点续传，但是分片上传可以支持断点续传。
@@ -401,7 +401,7 @@ fmt.Println(ret.Key, ret.Hash)
 断点续传是将每个块上传完毕的返回的context保存到本地的文件中持久化，如果本次上传被中断，下次可以从这个进度文件中读取每个块上传的状态，然后继续上传完毕没有完成的块，最后完成文件的拼接。这里需要注意，只有在块上传完毕之后，才向本地的进度文件写入context内容。另外需要注意，每个context的有效期最长是7天，过期的context会触发701的错误，我们可以检查context中的expire参数来确认上传的进度是否过期。
 
 <a id="resume-upload-file"></a>
-#### 文件分片上传
+## 文件分片上传
 
 ```
 putPolicy := storage.PutPolicy{
@@ -431,7 +431,7 @@ if err != nil {
 fmt.Println(ret.Key, ret.Hash)
 ```
 
-#### 文件断点续传
+## 文件断点续传
 
 断点续传是基于分片上传来实现的，基本原理就是用一个文本文件记录下上传的进度，如果上传中断，下次再从这个文件读取进度，继续上传未完成的分块。
 
@@ -565,7 +565,7 @@ func main() {
 ```
 
 <a id="upload-result-parse"></a>
-### 解析自定义回复内容
+## 解析自定义回复内容
 有些情况下，七牛返回给上传端的内容不是默认的`hash`和`key`形式，这种情况下，可能出现在自定义`returnBody`或者自定义了`callbackBody`的情况下，前者一般是服务端直传的场景，而后者则是接受上传回调的场景，这两种场景之下，都涉及到需要将自定义的回复进行内容解析，一般建议在交互过程中，都采用`JSON`的方式，这样处理起来方法比较一致，而且`JSON`的方法最通用。默认情况下SDK提供了`storage.PutRet`来作为标准回复的解析结构体，如果需要用到自定义回复，可以类似上面讲解`returnBody`的时候给的例子，自定义一个结构体用于回复的解析，例如：
 
 ```
@@ -580,7 +580,7 @@ type MyPutRet struct {
 ```
 
 <a id="upload-callback-verify"></a>
-### 业务服务器验证七牛回调
+## 业务服务器验证七牛回调
 
 在上传策略里面设置了上传回调相关参数的时候，七牛在文件上传到服务器之后，会主动地向`callbackUrl`发送POST请求的回调，回调的内容为`callbackBody`模版所定义的内容，如果这个模版里面引用了[魔法变量](/kodo/manual/vars#magicvar)或者[自定义变量](/kodo/manual/vars#xvar)，那么这些变量会被自动填充对应的值，然后在发送给业务服务器。
 
@@ -604,7 +604,7 @@ func VerifyCallback(mac *Mac, req *http.Request) (bool, error) {
 文件下载分为公开空间的文件下载和私有空间的文件下载。
 
 <a id="public-get"></a>
-### 公开空间
+## 公开空间
 对于公开空间，其访问的链接主要是将空间绑定的域名（可以是七牛空间的默认域名或者是绑定的自定义域名）拼接上空间里面的文件名即可访问，标准情况下需要在拼接链接之前，将文件名进行`urlencode`以兼容不同的字符。
 当然也可以直接使用SDK里面的方法，传入域名和原始文件名即可得到公开访问外链。
 
@@ -616,7 +616,7 @@ fmt.Println(publicAccessURL)
 ```
 
 <a id="private-get"></a>
-### 私有空间
+## 私有空间
 对于私有空间，首先需要按照公开空间的文件访问方式构建对应的公开空间访问链接，然后再对这个链接进行私有授权签名。
 
 ```
@@ -912,7 +912,7 @@ if err != nil {
 ```
 
 <a id="rs-batch-stat"></a>
-### 批量获取文件信息
+## 批量获取文件信息
 
 ```
 //每个batch的操作数量不可以超过1000个，如果总数量超过1000，需要分批发送
@@ -956,7 +956,7 @@ if err != nil {
 ```
 
 <a id="rs-batch-chgm"></a>
-### 批量修改文件类型
+## 批量修改文件类型
 
 ```
 //每个batch的操作数量不可以超过1000个，如果总数量超过1000，需要分批发送
@@ -1000,10 +1000,10 @@ if err != nil {
 ```
 
 <a id="rs-batch-delete"></a>
-### 批量删除文件
+## 批量删除文件
 
 <a id="rs-batch-copy"></a>
-### 批量复制文件
+## 批量复制文件
 
 ```
 srcBucket := "if-pbl"
@@ -1046,7 +1046,7 @@ if err != nil {
 ```
 
 <a id="rs-batch-move"></a>
-### 批量移动或重命名文件
+## 批量移动或重命名文件
 
 ```
 srcBucket := "if-pbl"
@@ -1089,7 +1089,7 @@ if err != nil {
 ```
 
 <a id="rs-batch-deleteAfterDays"></a>
-### 批量更新文件的有效期
+## 批量更新文件的有效期
 
 ```
 //每个batch的操作数量不可以超过1000个，如果总数量超过1000，需要分批发送
@@ -1133,7 +1133,7 @@ if err != nil {
 ```
 
 <a id="rs-batch-type"></a>
-### 批量更新文件存储类型
+## 批量更新文件存储类型
 
 ```
 //每个batch的操作数量不可以超过1000个，如果总数量超过1000，需要分批发送
