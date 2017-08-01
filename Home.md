@@ -664,7 +664,7 @@ cfg := storage.Config{
 // 如果没有特殊需求，默认不需要指定
 //cfg.Zone=&storage.ZoneHuabei
 
-bucketManager := storage.NewBucketManager(mac, cfg)
+bucketManager := storage.NewBucketManager(mac, &cfg)
 ```
 
 <a id="rs-stat"></a>
