@@ -62,7 +62,6 @@ $ go get -u github.com/qiniu/api.v7
 
 服务端SDK在上传方面主要提供两种功能，一种是生成客户端上传所需要的上传凭证，另外一种是直接上传文件到云端。
 
-
 <a id="upload-token"></a>
 ## 客户端上传凭证
 
@@ -396,12 +395,12 @@ fmt.Println(ret.Key, ret.Hash)
 ## 数据流上传（表单方式）
 `io.Reader`对象的上传也是采用`Put`方法或者`PutWithoutKey`方法，使用方式和上述的 `字节数组上传` 方式相同。
 
+<a id="resume-upload-file"></a>
+## 文件分片上传
+
 对于大的文件，我们一般推荐使用分片上传的方式来上传文件，分片上传通过将一个文件切割为标准的块（固定大小4MB），然后再将每个块切割为数据片，然后通过上传片的方式来进行文件的上传。一个块中的片和另外一个块中的片是可以并发的，但是同一个块中的片是顺序上传的。片大小必须可以整除块大小4MB，服务端SDK中默认片大小为4MB，以提高上传效率。分片上传不等于断点续传，但是分片上传可以支持断点续传。
 
 断点续传是将每个块上传完毕的返回的context保存到本地的文件中持久化，如果本次上传被中断，下次可以从这个进度文件中读取每个块上传的状态，然后继续上传完毕没有完成的块，最后完成文件的拼接。这里需要注意，只有在块上传完毕之后，才向本地的进度文件写入context内容。另外需要注意，每个context的有效期最长是7天，过期的context会触发701的错误，我们可以检查context中的expire参数来确认上传的进度是否过期。
-
-<a id="resume-upload-file"></a>
-## 文件分片上传
 
 ```
 putPolicy := storage.PutPolicy{
@@ -873,44 +872,6 @@ if err != nil {
 <a id="rs-batch"></a>
 ## 资源管理批量操作
 
-```
-//每个batch的操作数量不可以超过1000个，如果总数量超过1000，需要分批发送
-bucket := "if-pbl"
-keys := []string{
-	"github1.png",
-	"github2.png",
-	"github3.png",
-	"github4.png",
-	"github5.png",
-}
-deleteOps := make([]string, 0, len(keys))
-for _, key := range keys {
-	deleteOps = append(deleteOps, storage.URIDelete(bucket, key))
-}
-
-rets, err := bucketManager.Batch(deleteOps)
-if err != nil {
-	// 遇到错误
-	if _, ok := err.(*rpc.ErrorInfo); ok {
-		for _, ret := range rets {
-			// 200 为成功
-			fmt.Printf("%d\n", ret.Code)
-			if ret.Code != 200 {
-				fmt.Printf("%s\n", ret.Data.Error)
-			}
-		}
-	} else {
-		fmt.Printf("batch error, %s", err)
-	}
-} else {
-	// 完全成功
-	for _, ret := range rets {
-		// 200 为成功
-		fmt.Printf("%d\n", ret.Code)
-	}
-}
-```
-
 <a id="rs-batch-stat"></a>
 ## 批量获取文件信息
 
@@ -1001,6 +962,44 @@ if err != nil {
 
 <a id="rs-batch-delete"></a>
 ## 批量删除文件
+
+```
+//每个batch的操作数量不可以超过1000个，如果总数量超过1000，需要分批发送
+bucket := "if-pbl"
+keys := []string{
+	"github1.png",
+	"github2.png",
+	"github3.png",
+	"github4.png",
+	"github5.png",
+}
+deleteOps := make([]string, 0, len(keys))
+for _, key := range keys {
+	deleteOps = append(deleteOps, storage.URIDelete(bucket, key))
+}
+
+rets, err := bucketManager.Batch(deleteOps)
+if err != nil {
+	// 遇到错误
+	if _, ok := err.(*rpc.ErrorInfo); ok {
+		for _, ret := range rets {
+			// 200 为成功
+			fmt.Printf("%d\n", ret.Code)
+			if ret.Code != 200 {
+				fmt.Printf("%s\n", ret.Data.Error)
+			}
+		}
+	} else {
+		fmt.Printf("batch error, %s", err)
+	}
+} else {
+	// 完全成功
+	for _, ret := range rets {
+		// 200 为成功
+		fmt.Printf("%d\n", ret.Code)
+	}
+}
+```
 
 <a id="rs-batch-copy"></a>
 ## 批量复制文件
