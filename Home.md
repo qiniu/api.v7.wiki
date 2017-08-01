@@ -534,10 +534,14 @@ func main() {
 
 	resumeUploader := storage.NewResumeUploader(&cfg)
 	ret := storage.PutRet{}
+	progressLock := sync.RWMutex{}
 
 	putExtra := storage.RputExtra{
 		Progresses: progressRecord.Progresses,
 		Notify: func(blkIdx int, blkSize int, ret *storage.BlkputRet) {
+			progressLock.Lock()
+			progressLock.Unlock()
+
 			//将进度序列化，然后写入文件
 			progressRecord.Progresses[blkIdx] = *ret
 			progressBytes, _ := json.Marshal(progressRecord)
